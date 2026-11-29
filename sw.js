@@ -1,4 +1,6 @@
+importScripts('push-sw.js');
 /* Me & You service worker
+    - Works under the /Me-and-you/ GitHub Pages...
    - Works under the /Me-and-you/ GitHub Pages folder (all paths are relative).
    - Pages and app files: network first (so your updates show straight away),
      falling back to the saved copy when offline.
@@ -6,7 +8,7 @@
    - intro.mp4 is not cached (large file).
    To force everyone to refresh after a big change, bump VERSION below. */
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE = 'meyou-shell-' + VERSION;
 const RUNTIME_CACHE = 'meyou-runtime-' + VERSION;
 
