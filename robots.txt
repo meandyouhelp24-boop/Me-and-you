@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://meandyouhelp24-boop.github.io/Me-and-you/sitemap.xml
