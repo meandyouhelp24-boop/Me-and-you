@@ -897,7 +897,22 @@ nav button.create-button span{background:#52664C;color:#F8F5ED;width:42px;height
    <label class="studio-label" for="authName">Display name</label>
    <input class="studio-input" id="authName" maxlength="30" placeholder="A name or nickname (not your full name)">
    <label class="studio-label" for="authAge">Age range</label>
-   <select class="studio-select" id="authAge"><option value="">Choose an age range</option><option>Under 13</option><option>13–15</option><option>16–17</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45–54</option><option>55–64</option><option>65+</option></select>
+<select class="studio-select" id="authAge" required>
+  <option value="">Choose an age range</option>
+  <option>13–15</option>
+  <option>16–17</option>
+  <option>18–24</option>
+  <option>25–34</option>
+  <option>35–44</option>
+  <option>45–54</option>
+  <option>55–64</option>
+  <option>65+</option>
+</select>
+
+<label class="studio-label" for="authCountry">Country</label>
+<select class="studio-select" id="authCountry" required>
+  <option value="">Choose your country</option>
+</select>
    <label class="studio-label" style="display:flex;gap:9px;align-items:flex-start;font-weight:normal"><input type="checkbox" id="authAgree" style="width:auto;margin-top:3px"><span>I am 13 or older. I will be kind, respect others and not share private details or harmful content.</span></label>
   </div>
   <div class="studio-actions"><button class="studio-button wide" id="authSubmit" onclick="submitAuth()">Log in</button></div>
@@ -2150,16 +2165,33 @@ async function submitAuth(){
  $("authSubmit").disabled=true;
  try{
   if(authMode==="signup"){
-   const name=$("authName").value.trim(),age=$("authAge").value;
+   const name = $("authName").value.trim();
+const age = $("authAge").value;
+const country = $("authCountry").value;if (!AGE_OPTIONS.includes(age)) {
+  setAuthStatus("Please choose a valid age range.");
+  return;
+}
+if (!COUNTRY_OPTIONS.includes(country)) {
+  setAuthStatus("Please choose your country.");
+  return;
+}
    if(name.length<2){setAuthStatus("Please choose a display name (at least 2 characters).");return}
    if(findUnkind(name,false)){setAuthStatus("Please choose a kinder nickname.");return}
    if(findContactInfo(name)){setAuthStatus("Please use a nickname, not an email, phone number or social media name.");return}
    if(!age){setAuthStatus("Please choose your age range.");return}
    if(age==="Under 13"){setAuthStatus("Sorry, Me & You is for people aged 13 and over.");return}
    if(!$("authAgree").checked){setAuthStatus("Please tick the box to confirm you are 13 or older and agree to be kind and respectful.");return}
-   safeSet("meYouPendingProfile",{display_name:name,age_band:age});
+   safeSet("meYouPendingProfile", {
+  display_name: name,
+  age_band: age,
+  country: country
+});
    setAuthStatus("Creating your account...");
-   const {data,error}=await sb.auth.signUp({email,password,options:{data:{display_name:name,age_band:age}}});
+   const {data,error}=await sb.auth.signUp({email,password,options:data:{
+  display_name:name,
+  age_band:age,
+  country:country
+}
    if(error){setAuthStatus(friendlyAuthError(error));return}
    if(data&&data.session){
     showMessage("Welcome to Me & You! Your account is ready.");
@@ -2235,8 +2267,14 @@ async function ensureProfile(user){
   const pending=safeGet("meYouPendingProfile",null)||{};
   const meta=user.user_metadata||{};
   const name=String(pending.display_name||meta.display_name||"Member").slice(0,30);
-  const age=pending.age_band||meta.age_band||null;
-  const {error:insertError}=await sb.from("profiles").insert({user_id:user.id,display_name:name,age_band:age});
+  const age = pending.age_band || meta.age_band || null;
+const country = pending.country || meta.country || null;
+  const {error:insertError}=await sb.{
+  user_id: user.id,
+  display_name: name,
+  age_band: age,
+  country: country
+}
   if(insertError){profileError=insertError.message}
   else{profileError="";localStorage.removeItem("meYouPendingProfile")}
  }catch(e){}
@@ -2926,9 +2964,81 @@ async function modResolveReport(reportId,type,targetId,remove){
 }
 
 /* PROFILE EDITING, DIARY, COLLECTIONS AND FOLLOWING (SUPABASE) */
-const AGE_OPTIONS=["13–15","16–17","18–24","25–34","35–44","45–54","55–64","65+","Prefer not to say"];
-const COUNTRY_OPTIONS=["Ireland","Nigeria","United Kingdom","United States","Canada","Ghana","South Africa","India","Australia","Other","Prefer not to say"];
-function optionsHtml(list,selected,blank){
+const AGE_OPTIONS = [
+  "13–15", "16–17", "18–24", "25–34",
+  "35–44", "45–54", "55–64", "65+"
+];
+
+const COUNTRY_OPTIONS = [
+  "Afghanistan","Albania","Algeria","Andorra","Angola",
+  "Antigua and Barbuda","Argentina","Armenia","Australia","Austria",
+  "Azerbaijan","Bahamas","Bahrain","Bangladesh","Barbados",
+  "Belarus","Belgium","Belize","Benin","Bhutan","Bolivia",
+  "Bosnia and Herzegovina","Botswana","Brazil","Brunei","Bulgaria",
+  "Burkina Faso","Burundi","Cabo Verde","Cambodia","Cameroon",
+  "Canada","Central African Republic","Chad","Chile","China",
+  "Colombia","Comoros","Congo","Costa Rica","Croatia","Cuba",
+  "Cyprus","Czechia","Democratic Republic of the Congo","Denmark",
+  "Djibouti","Dominica","Dominican Republic","Ecuador","Egypt",
+  "El Salvador","Equatorial Guinea","Eritrea","Estonia","Eswatini",
+  "Ethiopia","Fiji","Finland","France","Gabon","Gambia","Georgia",
+  "Germany","Ghana","Greece","Grenada","Guatemala","Guinea",
+  "Guinea-Bissau","Guyana","Haiti","Honduras","Hungary","Iceland",
+  "India","Indonesia","Iran","Iraq","Ireland","Israel","Italy",
+  "Jamaica","Japan","Jordan","Kazakhstan","Kenya","Kiribati",
+  "Kuwait","Kyrgyzstan","Laos","Latvia","Lebanon","Lesotho",
+  "Liberia","Libya","Liechtenstein","Lithuania","Luxembourg",
+  "Madagascar","Malawi","Malaysia","Maldives","Mali","Malta",
+  "Marshall Islands","Mauritania","Mauritius","Mexico",
+  "Micronesia","Moldova","Monaco","Mongolia","Montenegro",
+  "Morocco","Mozambique","Myanmar","Namibia","Nauru","Nepal",
+  "Netherlands","New Zealand","Nicaragua","Niger","Nigeria",
+  "North Korea","North Macedonia","Norway","Oman","Pakistan",
+  "Palau","Palestine","Panama","Papua New Guinea","Paraguay",
+  "Peru","Philippines","Poland","Portugal","Qatar","Romania",
+  "Russia","Rwanda","Saint Kitts and Nevis","Saint Lucia",
+  "Saint Vincent and the Grenadines","Samoa","San Marino",
+  "Sao Tome and Principe","Saudi Arabia","Senegal","Serbia",
+  "Seychelles","Sierra Leone","Singapore","Slovakia","Slovenia",
+  "Solomon Islands","Somalia","South Africa","South Korea",
+  "South Sudan","Spain","Sri Lanka","Sudan","Suriname","Sweden",
+  "Switzerland","Syria","Taiwan","Tajikistan","Tanzania",
+  "Thailand","Timor-Leste","Togo","Tonga","Trinidad and Tobago",
+  "Tunisia","Turkey","Turkmenistan","Tuvalu","Uganda","Ukraine",
+  "United Arab Emirates","United Kingdom","United States",
+  "Uruguay","Uzbekistan","Vanuatu","Vatican City","Venezuela",
+  "Vietnam","Yemen","Zambia","Zimbabwe"
+];
+function optionsHtml(list,selected,blank){function populateCountrySelects() {
+  ["authCountry", "storyCountry"].forEach(id => {
+    const select = document.getElementById(id);
+    if (!select) return;
+
+    const oldValue = select.value;
+    select.innerHTML =
+      '<option value="">Choose a country</option>' +
+      COUNTRY_OPTIONS.map(country =>
+        `<option value="${escapeHTML(country)}">${escapeHTML(country)}</option>`
+      ).join("");
+
+    if (COUNTRY_OPTIONS.includes(oldValue)) {
+      select.value = oldValue;
+    }
+  });
+
+  const storyAge = document.getElementById("storyAge");
+  if (storyAge) {
+    const oldAge = storyAge.value;
+    storyAge.innerHTML =
+      '<option value="">Choose an age range</option>' +
+      AGE_OPTIONS.map(age =>
+        `<option value="${escapeHTML(age)}">${escapeHTML(age)}</option>`
+      ).join("");
+    if (AGE_OPTIONS.includes(oldAge)) storyAge.value = oldAge;
+  }
+}
+
+populateCountrySelects();
  return `<option value="">${escapeHTML(blank)}</option>`+list.map(x=>`<option${x===selected?" selected":""}>${escapeHTML(x)}</option>`).join("");
 }
 function renderProfileEdit(d){
@@ -2939,7 +3049,7 @@ function renderProfileEdit(d){
   <input class="studio-input" id="pfName" maxlength="30" value="${escapeHTML(d.display_name||"")}">
   <label class="studio-label" for="pfAge">Age range</label>
   <select class="studio-select" id="pfAge">${optionsHtml(AGE_OPTIONS,d.age_band,"Choose an age range")}</select>
-  <label class="studio-label" for="pfCountry">Country (optional)</label>
+  <label class="studio-label" for="pfCountry">Country</label>
   <select class="studio-select" id="pfCountry">${optionsHtml(COUNTRY_OPTIONS,d.country,"Choose a country")}</select>
   <button onclick="saveProfile()">Save profile</button>
   <div id="profileStatus" class="form-note"></div>`;
@@ -2950,7 +3060,14 @@ async function saveProfile(){
  if(name.length<2){st.textContent="Please choose a nickname with at least 2 characters.";return}
  if(findUnkind(name,false)){st.textContent="Please choose a kinder nickname.";return}
  if(findContactInfo(name)){st.textContent="Please use a nickname, not an email, phone number or social media name.";return}
- if(!age){st.textContent="Please choose an age range.";return}
+if (!AGE_OPTIONS.includes(age)) {
+  st.textContent = "Please choose a valid age range.";
+  return;
+}
+if (!COUNTRY_OPTIONS.includes(country)) {
+  st.textContent = "Please choose your country.";
+  return;
+} 
  try{
   const {data,error}=await sb.from("profiles").update({display_name:name,age_band:age,country:country||null}).eq("user_id",currentUser.id).select("user_id");
   if(error){st.textContent="Could not save. "+dbErrorText(error,"");return}
