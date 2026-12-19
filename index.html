@@ -3055,9 +3055,7 @@ function populateCountrySelects(){
   }
 }
 
-populateCountrySelects();
- return `<option value="">${escapeHTML(blank)}</option>`+list.map(x=>`<option${x===selected?" selected":""}>${escapeHTML(x)}</option>`).join("");
-}
+populateCountrySelects();                                                                        
 function renderProfileEdit(d){
  const el=$("profileEdit");if(!el)return;
  el.innerHTML=`<h3 style="color:var(--forest);font-size:15px;margin-top:16px">Edit your profile</h3>
@@ -3065,7 +3063,8 @@ function renderProfileEdit(d){
   <label class="studio-label" for="pfName">Nickname</label>
   <input class="studio-input" id="pfName" maxlength="30" value="${escapeHTML(d.display_name||"")}">
   <label class="studio-label" for="pfAge">Age range</label>
-  <select class="studio-select" id="pfAge">${optionsHtml(AGE_OPTIONS,d.age_band,"Choose an age range")}</select>
+  <select class="studio-select" id="pfAge">${optionsHtml(AGE_OPTIONS,d.age_band,"Choose an age range")}</select><label class="studio-label" for="pfCountry">Country</label>
+<select class="studio-select" id="pfCountry">${optionsHtml(COUNTRY_OPTIONS,d.country,"Choose a country")}</select>
   <div id="profileStatus" class="form-note"></div>`;
 }
 async function saveProfile(){
