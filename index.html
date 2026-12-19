@@ -2370,27 +2370,62 @@ async function getMyAlias(){
  if(!myAlias&&isMinorBand(myAge))myAlias="A young member";
  return myAlias||(currentUser.user_metadata&&currentUser.user_metadata.display_name)||"Community member";
 }
+
 async function shareToCommunity(row){
  if(!sb||!currentUser){askToLogIn();return false}
  if(blockIfSuspended())return false;
+
  const checkText=(row.title||"")+" "+(row.post_type==="story"?textOnly(row.body):(row.body||""));
  if(findUnkind(checkText,false)){showMessage(KIND_MSG);return false}
  if(findContactInfo(checkText)){showMessage(CONTACT_MSG);return false}
  if(!careGate(checkText))return false;
+
  try{
-  let {error}=await sb.from("posts").insert({...row,author_id:currentUser.id,status:"pending"});
+  const {data:profile}=await sb
+   .from("profiles")
+   .select("age_band,country,display_name")
+   .eq("user_id",currentUser.id)
+   .maybeSingle();
+
+  const meta=currentUser.user_metadata||{};
+  const ageBand=row.age_band||profile?.age_band||meta.age_band||null;
+  const country=row.country||profile?.country||meta.country||null;
+  const minor=isMinorBand(ageBand);
+
+  const publicRow={
+   ...row,
+   age_band:ageBand,
+   country:minor?null:country,
+   author_alias:minor?"Community member":row.author_alias,
+   author_id:currentUser.id,
+   status:"pending"
+  };
+
+  let {error}=await sb.from("posts").insert(publicRow);
+
   if(error&&row.design&&/design/i.test(error.message||"")){
-   const retry=await sb.from("posts").insert({...row,design:undefined,author_id:currentUser.id,status:"pending"});
+   const retryRow={...publicRow};
+   delete retryRow.design;
+   const retry=await sb.from("posts").insert(retryRow);
    error=retry.error;
-   if(!error)showMessage("Your story was sent, but its design could not be saved because the database needs one more update (Step C). It will look plain for now.");
+
+   if(!error){
+    showMessage("Your story was sent, but its design could not be saved because the database needs one more update (Step C). It will look plain for now.");
+   }
   }
-  if(error){showMessage(dbErrorText(error,"Sorry, that could not be shared. "));return false}
+
+  if(error){
+   showMessage(dbErrorText(error,"Sorry, that could not be shared. "));
+   return false;
+  }
+
   return true;
  }catch(e){
   showMessage("Could not reach the community. Check your internet connection and try again.");
   return false;
  }
 }
+
 async function shareStory(){
  const title=$("storyTitle").value.trim();
  const plain=$("storyEditor").innerText.trim();
@@ -2445,28 +2480,49 @@ function listenButton(p){
  const id=escapeHTML(p.id);
  return `<button type="button" class="mic-btn listen-btn" data-listen="${id}" data-playing="0" onclick="listenPost('${id}')">🔊 Listen</button>`;
 }
+
 function renderSharedPost(p){
  const kind=sharedKinds[p.post_type]||"POST";
  const pending=p.status!=="approved";
+
  const pill=pending
   ?`<span class="post-kind" style="background:#E9DCC7;color:#72552C">${p.status==="pending"?"⏳ WAITING FOR APPROVAL":p.status==="rejected"?"NOT APPROVED":escapeHTML(String(p.status||"").toUpperCase())}</span>`
   :`<span class="post-kind">${kind}</span>`;
+
  const date=p.created_at?new Date(p.created_at).toLocaleDateString():"";
+ const minor=isMinorBand(p.age_band);
+
  let meta;
+
  if(p.post_type==="story"){
-  const adultAgeBands = ["18–24","25–34","35–44","45–54","55–64","65+"];
-const showDemographics = adultAgeBands.includes(p.age_band);
-meta="Anonymous"+(showDemographics&&p.age_band?" · "+p.age_band:"")+(showDemographics&&p.country?" · "+p.country:"")+(p.mood?" · "+p.mood:"");
+  meta="Anonymous"+
+   (p.age_band?" · "+p.age_band:"")+
+   (!minor&&p.country?" · "+p.country:"")+
+   (p.mood?" · "+p.mood:"");
  }else{
-  meta="Shared by "+(p.author_alias||"a community member")+(p.skill_level?" · "+p.skill_level:"");
+  meta="Shared by "+(minor?"Community member":(p.author_alias||"a community member"))+
+   (p.age_band?" · "+p.age_band:"")+
+   (!minor&&p.country?" · "+p.country:"")+
+   (p.skill_level?" · "+p.skill_level:"");
  }
+
  if(p.post_type==="story"){
-  const designed=renderDesignedStory({title:p.title,bodyHtml:sanitizeHTML(p.body),meta:meta,design:designFromPost(p),date:p.created_at});
+  const designed=renderDesignedStory({
+   title:p.title,
+   bodyHtml:sanitizeHTML(p.body),
+   meta:meta,
+   design:designFromPost(p),
+   date:p.created_at
+  });
+
   return `<article class="post-card"><div class="post-top">${pill}<span class="post-date">${escapeHTML(date)}</span></div><div class="post-category">${escapeHTML(p.category||"")}${p.experience?" · "+escapeHTML(p.experience):""}</div>${designed}${listenButton(p)}${ownPostButtons(p)}${actionsHtml(p)}</article>`;
  }
+
  const bodyHtml=p.body?`<p>${escapeHTML(p.body)}</p>`:"";
+
  return `<article class="post-card"><div class="post-top">${pill}<span class="post-date">${escapeHTML(date)}</span></div><div class="post-category">${escapeHTML(p.category||"")}${p.experience?" · "+escapeHTML(p.experience):""}</div><h3>${escapeHTML(p.title||"")}</h3>${bodyHtml}<div class="post-category" style="margin-top:12px">${escapeHTML(meta)}</div>${listenButton(p)}${ownPostButtons(p)}${actionsHtml(p)}</article>`;
 }
+
 async function loadShared(){
  const status=$("sharedStatus"),feed=$("sharedFeed");
  if(!currentUser){
