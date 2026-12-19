@@ -2455,8 +2455,9 @@ function renderSharedPost(p){
  const date=p.created_at?new Date(p.created_at).toLocaleDateString():"";
  let meta;
  if(p.post_type==="story"){
-  const isYoungMember = ["13–15","16–17"].includes(p.age_band);
-meta="Anonymous"+(!isYoungMember&&p.age_band?" · "+p.age_band:"")+(!isYoungMember&&p.country?" · "+p.country:"")+(p.mood?" · "+p.mood:"");
+  const adultAgeBands = ["18–24","25–34","35–44","45–54","55–64","65+"];
+const showDemographics = adultAgeBands.includes(p.age_band);
+meta="Anonymous"+(showDemographics&&p.age_band?" · "+p.age_band:"")+(showDemographics&&p.country?" · "+p.country:"")+(p.mood?" · "+p.mood:"");
  }else{
   meta="Shared by "+(p.author_alias||"a community member")+(p.skill_level?" · "+p.skill_level:"");
  }
