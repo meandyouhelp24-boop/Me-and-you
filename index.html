@@ -3545,6 +3545,119 @@ updateAuthUI();
  var origSet=window.setAuthMode;
  if(typeof origSet==='function')window.setAuthMode=function(m){origSet(m);setTimeout(ensureWidget,100)};
 })();
+ 
+/* ME & YOU — ENHANCED SAFETY CHECKS */
+
+function enhancedSafetyCheck(text) {
+  const value = String(text || "").toLowerCase();
+
+  const rules = [
+    {
+      level: "high",
+      reason: "Possible threat or intimidation",
+      words: [
+        "i will hurt you",
+        "i'm going to hurt you",
+        "i will find you",
+        "you will regret this",
+        "i will attack you",
+        "threatening you"
+      ]
+    },
+    {
+      level: "high",
+      reason: "Possible coercion or exploitation",
+      words: [
+        "keep this secret from your parents",
+        "don't tell anyone",
+        "send me your password",
+        "send me private pictures",
+        "meet me alone and don't tell anyone"
+      ]
+    },
+    {
+      level: "medium",
+      reason: "Possible bullying or harassment",
+      words: [
+        "nobody likes you",
+        "everyone hates you",
+        "you are worthless",
+        "go away loser",
+        "you are disgusting",
+        "shut up idiot",
+        "you're pathetic",
+        "i hate you"
+      ]
+    },
+    {
+      level: "medium",
+      reason: "Possible personal information sharing",
+      words: [
+        "my phone number is",
+        "my address is",
+        "message me privately",
+        "add me on snapchat",
+        "add me on instagram",
+        "whatsapp me",
+        "dm me"
+      ]
+    }
+  ];
+
+  const matches = [];
+
+  for (const rule of rules) {
+    for (const word of rule.words) {
+      if (value.includes(word)) {
+        matches.push({
+          level: rule.level,
+          reason: rule.reason,
+          matchedRule: word
+        });
+      }
+    }
+  }
+
+  // Email addresses
+  if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(value)) {
+    matches.push({
+      level: "medium",
+      reason: "Possible email address sharing"
+    });
+  }
+
+  // Phone numbers
+  if (/(?:\+?\d[\d\s().-]{7,}\d)/.test(value)) {
+    matches.push({
+      level: "medium",
+      reason: "Possible phone number sharing"
+    });
+  }
+
+  // Website links
+  if (/(https?:\/\/|www\.)/i.test(value)) {
+    matches.push({
+      level: "medium",
+      reason: "External link detected"
+    });
+  }
+
+  const levels = ["high", "medium", "low"];
+
+  const highestLevel = matches.length
+    ? levels.find(level =>
+        matches.some(item => item.level === level)
+      )
+    : "low";
+
+  return {
+    safe: matches.length === 0,
+    flagged: matches.length > 0,
+    riskLevel: highestLevel,
+    reasons: [...new Set(matches.map(item => item.reason))],
+    requiresHumanReview: matches.length > 0
+  };
+}
 </script>
 <script src="extras.js"></script>
 </body>
