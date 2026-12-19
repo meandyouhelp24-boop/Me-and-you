@@ -2192,7 +2192,17 @@ if (!COUNTRY_OPTIONS.includes(country)) {
   age_band:age,
   country:country
 }
-   if(error){setAuthStatus(friendlyAuthError(error));return}
+   const {data,error}=await sb.auth.signUp({
+  email,
+  password,
+  options:{
+    data:{
+      display_name:name,
+      age_band:age,
+      country:country
+    }
+  }
+});
    if(data&&data.session){
     showMessage("Welcome to Me & You! Your account is ready.");
     showAccount();
