@@ -2198,7 +2198,11 @@ if (!COUNTRY_OPTIONS.includes(country)) {
     }
   }
 });
-   if(data&&data.session){
+if(error){
+  setAuthStatus(friendlyAuthError(error));
+  return;
+}
+if(data&&data.session){
     showMessage("Welcome to Me & You! Your account is ready.");
     showAccount();
    }else{
@@ -2578,8 +2582,8 @@ function editStoryPost(p){
  $("storyTitle").value=p.title||"";
  $("storyEditor").innerHTML=sanitizeHTML(p.body);
  $("storyMood").value=p.mood||"";
- $("storyAge").value=p.age_band||"Prefer not to say";
- $("storyCountry").value=p.country||"Prefer not to say";
+ $("storyAge").value=AGE_OPTIONS.includes(p.age_band)?p.age_band:"";
+$("storyCountry").value=COUNTRY_OPTIONS.includes(p.country)?p.country:"";
  selectedStoryExperience=p.experience||"I'm experiencing this now";
  storyDesign=designFromPost(p);
  uploadedPhotoData="";
