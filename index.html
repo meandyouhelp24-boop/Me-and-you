@@ -2362,12 +2362,12 @@ async function getMyAlias(){
   const {data}=await sb.from("profiles").select("display_name,age_band").eq("user_id",currentUser.id).maybeSingle();
   if(data){
    myAge=data.age_band||"";
-   if(isMinorBand(myAge))myAlias="A young member";
+   if(isMinorBand(myAge))myAlias="Community member"
    else if(data.display_name)myAlias=data.display_name;
   }
  }catch(e){}
  if(!myAlias&&!myAge&&currentUser.user_metadata)myAge=currentUser.user_metadata.age_band||"";
- if(!myAlias&&isMinorBand(myAge))myAlias="A young member";
+ if(!myAlias&&isMinorBand(myAge))myAlias="community member"
  return myAlias||(currentUser.user_metadata&&currentUser.user_metadata.display_name)||"Community member";
 }
 
