@@ -2187,11 +2187,17 @@ if (!COUNTRY_OPTIONS.includes(country)) {
   country: country
 });
    setAuthStatus("Creating your account...");
-   const {data,error}=await sb.auth.signUp({email,password,options:data:{
-  display_name:name,
-  age_band:age,
-  country:country
-}
+   const {data,error}=await sb.auth.signUp({
+  email,
+  password,
+  options:{
+    data:{
+      display_name:name,
+      age_band:age,
+      country:country
+    }
+  }
+});
    const {data,error}=await sb.auth.signUp({
   email,
   password,
@@ -2279,12 +2285,12 @@ async function ensureProfile(user){
   const name=String(pending.display_name||meta.display_name||"Member").slice(0,30);
   const age = pending.age_band || meta.age_band || null;
 const country = pending.country || meta.country || null;
-  const {error:insertError}=await sb.{
-  user_id: user.id,
-  display_name: name,
-  age_band: age,
-  country: country
-}
+  const {error:insertError}=await sb.from("profiles").insert({
+  user_id:user.id,
+  display_name:name,
+  age_band:age,
+  country:country
+});
   if(insertError){profileError=insertError.message}
   else{profileError="";localStorage.removeItem("meYouPendingProfile")}
  }catch(e){}
@@ -2311,7 +2317,12 @@ async function createMyProfile(){
  let name=meta.display_name||"";
  if(!name)name=(prompt("Choose a nickname (not your full name):")||"").trim();
  if(name.length<2){showMessage("Please choose a nickname with at least 2 characters.");return}
- const {error}=await sb.from("profiles").insert({user_id:currentUser.id,display_name:name.slice(0,30),age_band:meta.age_band||null});
+ const {error}=await sb.from("profiles").insert({
+  user_id:currentUser.id,
+  display_name:name.slice(0,30),
+  age_band:meta.age_band||null,
+  country:meta.country||null
+});
  if(error){showMessage("Could not create your profile. "+error.message);return}
  myAlias="";profileError="";
  showMessage("Your profile has been created.");
@@ -3018,33 +3029,40 @@ const COUNTRY_OPTIONS = [
   "United Arab Emirates","United Kingdom","United States",
   "Uruguay","Uzbekistan","Vanuatu","Vatican City","Venezuela",
   "Vietnam","Yemen","Zambia","Zimbabwe"
-];
-function optionsHtml(list,selected,blank){function populateCountrySelects() {
-  ["authCountry", "storyCountry"].forEach(id => {
-    const select = document.getElementById(id);
-    if (!select) return;
+function optionsHtml(list,selected,blank){
+  return `<option value="">${escapeHTML(blank)}</option>`+
+    list.map(x=>`<option${x===selected?" selected":""}>${escapeHTML(x)}</option>`).join("");
+}
 
-    const oldValue = select.value;
-    select.innerHTML =
-      '<option value="">Choose a country</option>' +
-      COUNTRY_OPTIONS.map(country =>
+function populateCountrySelects(){
+  ["authCountry","storyCountry"].forEach(id=>{
+    const select=document.getElementById(id);
+    if(!select)return;
+
+    const oldValue=select.value;
+    select.innerHTML=
+      '<option value="">Choose a country</option>'+
+      COUNTRY_OPTIONS.map(country=>
         `<option value="${escapeHTML(country)}">${escapeHTML(country)}</option>`
       ).join("");
 
-    if (COUNTRY_OPTIONS.includes(oldValue)) {
-      select.value = oldValue;
+    if(COUNTRY_OPTIONS.includes(oldValue)){
+      select.value=oldValue;
     }
   });
 
-  const storyAge = document.getElementById("storyAge");
-  if (storyAge) {
-    const oldAge = storyAge.value;
-    storyAge.innerHTML =
-      '<option value="">Choose an age range</option>' +
-      AGE_OPTIONS.map(age =>
+  const storyAge=document.getElementById("storyAge");
+  if(storyAge){
+    const oldAge=storyAge.value;
+    storyAge.innerHTML=
+      '<option value="">Choose an age range</option>'+
+      AGE_OPTIONS.map(age=>
         `<option value="${escapeHTML(age)}">${escapeHTML(age)}</option>`
       ).join("");
-    if (AGE_OPTIONS.includes(oldAge)) storyAge.value = oldAge;
+
+    if(AGE_OPTIONS.includes(oldAge)){
+      storyAge.value=oldAge;
+    }
   }
 }
 
