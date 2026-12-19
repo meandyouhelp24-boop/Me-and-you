@@ -2378,7 +2378,13 @@ async function shareToCommunity(row){
  const checkText=(row.title||"")+" "+(row.post_type==="story"?textOnly(row.body):(row.body||""));
  if(findUnkind(checkText,false)){showMessage(KIND_MSG);return false}
  if(findContactInfo(checkText)){showMessage(CONTACT_MSG);return false}
- if(!careGate(checkText))return false;
+ if(!careGate(checkText))return false;const extraCheck = enhancedSafetyCheck(checkText);
+if (extraCheck.flagged) {
+  const proceed = confirm(
+    "Our additional safety check has noticed something that may need attention. Your submission will still go to the moderator for review. Do you want to continue?"
+  );
+  if (!proceed) return false;
+}
 
  try{
   const {data:profile}=await sb
@@ -2619,7 +2625,13 @@ async function updateMyPost(id,patch,isStory){
  const checkText=(patch.title||"")+" "+(isStory?textOnly(patch.body):(patch.body||""));
  if(findUnkind(checkText,false)){showMessage(KIND_MSG);return false}
  if(findContactInfo(checkText)){showMessage(CONTACT_MSG);return false}
- if(!careGate(checkText))return false;
+ if(!careGate(checkText))return false;const extraCheck = enhancedSafetyCheck(checkText);
+if (extraCheck.flagged) {
+  const proceed = confirm(
+    "Our additional safety check has noticed something that may need attention. Your submission will still go to the moderator for review. Do you want to continue?"
+  );
+  if (!proceed) return false;
+}
  try{
   let {data,error}=await sb.from("posts").update({...patch,status:"pending"}).eq("id",id).select("id");
   if(error&&patch.design&&/design/i.test(error.message||"")){
@@ -2816,7 +2828,13 @@ async function submitComment(postId){
  if(text.length<2){showMessage("Please write a little more.");return}
  if(findUnkind(text,true)){showMessage(KIND_MSG);return}
  if(findContactInfo(text)){showMessage(CONTACT_MSG);return}
- if(!careGate(text))return;
+ if(!careGate(text))return;const extraCheck = enhancedSafetyCheck(text);
+if (extraCheck.flagged) {
+  const proceed = confirm(
+    "Our additional safety check has noticed something that may need attention. Your comment will still go to the moderator for review. Do you want to continue?"
+  );
+  if (!proceed) return;
+}
  try{
   const {data,error}=await sb.from("comments").insert({post_id:postId,author_id:currentUser.id,body:text,status:"pending",parent_id:t.dataset.parent||null}).select("id,post_id,author_id,body,status,parent_id,created_at").single();
   if(error){showMessage(dbErrorText(error,"Sorry, that could not be sent. "));return}
