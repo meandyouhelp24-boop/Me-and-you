@@ -2951,7 +2951,19 @@ function modPostHtml(p){
   :"By "+(p.author_alias||"a member");
  return `<article class="post-card" id="mod-posts-${id}"><div class="post-top"><span class="post-kind">${sharedKinds[p.post_type]||"POST"}</span><span class="post-date">${escapeHTML(new Date(p.created_at).toLocaleDateString())}</span></div><div class="post-category">${escapeHTML(p.category||"")}</div><h3>${escapeHTML(p.title||"")}</h3><div style="font-size:13px;line-height:1.7;color:#454D40;overflow-wrap:anywhere">${body}</div><div class="post-category" style="margin-top:12px">${escapeHTML(meta)}</div>${modButtons("posts",id)}</article>`;
 }
-function modCommentHtml(c,postTitle){
+function modCommentHtml(c,postTitle){function modSafetyLabel(text) {
+  const result = enhancedSafetyCheck(text);
+
+  if (!result.flagged) return "";
+
+  return `
+    <div style="background:#FFF0DF;border-left:4px solid #C99B50;padding:10px;margin:12px 0;border-radius:6px">
+      <strong>⚠️ SAFETY CHECK — HUMAN REVIEW NEEDED</strong>
+      <p>Possible concerns: ${escapeHTML(result.reasons.join(", "))}</p>
+      <small>This is an automated warning, not a final decision.</small>
+    </div>
+  `;
+}
  const id=escapeHTML(c.id);
  return `<article class="post-card" id="mod-comments-${id}"><div class="post-top"><span class="post-kind">${c.parent_id?"REPLY":"COMMENT"}</span><span class="post-date">${escapeHTML(new Date(c.created_at).toLocaleDateString())}</span></div><div class="post-category">On: ${escapeHTML(postTitle||"a post")}</div><p>${escapeHTML(c.body)}</p>${modButtons("comments",id)}</article>`;
 }
