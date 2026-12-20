@@ -3118,19 +3118,48 @@ async function modDecide(table,id,status){
   modAfterAction(table,id);
  }catch(e){showMessage(NET_MSG)}
 }
+
 async function modResolveReport(reportId,type,targetId,remove){
  try{
   if(remove){
    if(!confirm("Remove this content? The person will see that it was not approved."))return;
-   const t=type==="post"?"posts":"comments";
-   const r1=await sb.from(t).update({status:"rejected"}).eq("id",targetId).select("id");
-   if(r1.error){showMessage("Could not remove it. "+r1.error.message);return}
+
+   const table=type==="post"?"posts":"comments";
+
+   const result=await sb.from(table)
+    .update({status:"rejected"})
+    .eq("id",targetId)
+    .select("id");
+
+   if(result.error){
+    showMessage("Could not remove the content. "+result.error.message);
+    return;
+   }
+
+   if(!result.data||!result.data.length){
+    showMessage("The content was not removed. The report remains open.");
+    return;
+   }
   }
-  const r2=await sb.from("reports").update({status:remove?"actioned":"dismissed"}).eq("id",reportId).select("id");
-  if(r2.error||!r2.data||!r2.data.length){showMessage("Could not close the report. "+((r2.error&&r2.error.message)||"No permission."));return}
+
+  const report=await sb.from("reports")
+   .update({status:remove?"actioned":"dismissed"})
+   .eq("id",reportId)
+   .select("id");
+
+  if(report.error||!report.data||!report.data.length){
+   showMessage("The report could not be closed. "+
+    ((report.error&&report.error.message)||"No permission."));
+   return;
+  }
+
   modAfterAction("reports",reportId);
- }catch(e){showMessage(NET_MSG)}
+
+ }catch(e){
+  showMessage(NET_MSG);
+ }
 }
+
 
 /* PROFILE EDITING, DIARY, COLLECTIONS AND FOLLOWING (SUPABASE) */
 const AGE_OPTIONS = [
