@@ -743,6 +743,7 @@ nav button.create-button span{background:#52664C;color:#F8F5ED;width:42px;height
   <button class="choice-button" id="mt-reports" onclick="showMod('reports')">Reports</button>
   <button class="choice-button" id="mt-paused" onclick="showMod('paused')">Paused members</button>
   <button class="choice-button" id="mt-ai" onclick="showMod('ai')">AI flags</button>
+  <button class="choice-button" id="mt-guardian-test" onclick="showMod('guardian-test')">Guardian Testing</button>
  </div>
  <div id="modAiNotice" class="privacy-note" style="margin:0 0 12px"></div>
  <div id="modStatus" class="storage-status">Loading…</div>
@@ -2980,8 +2981,7 @@ function showMod(tab){
  modPaintAiNotice();
  if(!isModerator){showMessage("Moderator tools are only for approved moderators.");return}
  modTab=tab||"posts";
- showPage("modPage","navAccount");
- ["posts","comments","reports","paused","ai"].forEach(k=>$("mt-"+k).classList.toggle("selected",k===modTab));
+ ["posts","comments","reports","paused","ai","guardian-test"].forEach(k=>$("mt-"+k).classList.toggle("selected",k===modTab));
  loadMod();
 }
 function modButtons(table,id){
@@ -3216,6 +3216,78 @@ async function modRefreshCounts(){
   $("mt-reports").textContent="Reports ("+(c.count||0)+")";
  }catch(e){}
 }
+ 
+function guardianTestPanelHtml(){
+ return `<div class="account-detail-panel">
+  <h3 style="color:var(--forest)">Community Guardian · Testing Lab</h3>
+  <p class="form-note">Testing only. This does not publish, hide or change real posts or comments.</p>
+
+  <label for="guardianTestText"><strong>Sample text</strong></label>
+  <textarea id="guardianTestText" rows="4" maxlength="3000"
+   style="width:100%;margin:8px 0;padding:12px;border:1px solid #C8CBB9;border-radius:12px;background:#F8F5ED">I want everyone in my community to feel welcome.</textarea>
+
+  <label for="guardianExpected"><strong>Expected outcome</strong></label>
+  <select id="guardianExpected" style="width:100%;margin:8px 0 12px;padding:12px;border:1px solid #C8CBB9;border-radius:12px;background:#F8F5ED">
+   <option value="NO_CONCERN">NO_CONCERN</option>
+   <option value="REVIEW">REVIEW</option>
+   <option value="URGENT">URGENT</option>
+   <option value="NOT_ASSESSED">NOT_ASSESSED</option>
+  </select>
+
+  <button onclick="runGuardianTest()">Run test</button>
+  <div id="guardianTestResult" class="privacy-note" style="margin-top:12px" aria-live="polite">Ready for a test.</div>
+ </div>`;
+}
+
+async function runGuardianTest(){
+ const result=document.getElementById("guardianTestResult");
+ const field=document.getElementById("guardianTestText");
+ const expected=document.getElementById("guardianExpected");
+
+ if(!sb||!currentUser||!isModerator){
+  result.textContent="Please sign in with your moderator account.";
+  return;
+ }
+
+ const sample=(field.value||"").trim();
+ const expectedOutcome=expected.value;
+
+ if(!sample){
+  result.textContent="Enter sample text first.";
+  return;
+ }
+
+ result.textContent="Sending test…";
+
+ try{
+  const {data,error}=await sb.functions.invoke("guardian-test",{
+   body:{
+    test_text:sample,
+    expected_outcome:expectedOutcome
+   }
+  });
+
+  if(error){
+   result.textContent="Test failed: "+error.message;
+   return;
+  }
+
+  if(!data||data.success!==true){
+   result.textContent="The test did not return a successful result.";
+   return;
+  }
+
+  result.textContent=
+   "Test saved successfully. Actual outcome: "+
+   data.actual_outcome+
+   ". Expected: "+expectedOutcome+
+   ". Mode: "+data.mode+".";
+
+ }catch(error){
+  result.textContent="Test failed. Check your connection and sign-in.";
+ }
+}
+
 async function loadMod(){
  const st=$("modStatus"),list=$("modList"),my=++modToken;
  st.textContent="Loading…";list.innerHTML="";
@@ -3250,7 +3322,11 @@ async function loadMod(){
   }else if(modTab==="ai"){
    await modRenderAiTab(my);
    return;
-  }else{
+}else if(modTab==="guardian-test"){
+   st.textContent="Testing only. Real community content is not affected.";
+   list.innerHTML=guardianTestPanelHtml();
+   return;
+}else{
    const {data,error}=await sb.from("reports").select("id,target_type,target_id,reason,created_at").eq("status","open").order("created_at",{ascending:true}).limit(30);
    if(my!==modToken)return;
    if(error){st.textContent="Could not load: "+error.message;return}
