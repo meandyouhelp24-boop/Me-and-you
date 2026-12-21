@@ -2979,7 +2979,7 @@ async function checkModerator(){
 }
 function showMod(tab){
  modPaintAiNotice();
- if(!isModerator){showMessage("Moderator tools are only for approved moderators.");return}
+ if(!isModerator){showMessage("Moderator tools are only for approved moderators.");return}showPage("modPage");
  modTab=tab||"posts";
  ["posts","comments","reports","paused","ai","guardian-test"].forEach(k=>$("mt-"+k).classList.toggle("selected",k===modTab));
  loadMod();
