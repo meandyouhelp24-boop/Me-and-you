@@ -3471,10 +3471,6 @@ async function loadMod(){
   }else if(modTab==="ai"){
    await modRenderAiTab(my);
    return;
-   }else if(modTab==="guardian-review"){
-    st.textContent="Community Guardian review dashboard.";
-    list.innerHTML=guardianReviewPanelHtml();
-    return;
 }else if(modTab==="guardian-review"){
     await loadGuardianReviewData(my);
     return;
