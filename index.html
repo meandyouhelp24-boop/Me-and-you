@@ -2128,47 +2128,6 @@ async function aiModerate(type,id){
  }
 }
 function initSupabase(){
- 
-async function testGuardianFunction() {
-  if (!sb) {
-    alert("Me & You is not connected to Supabase.");
-    return;
-  }
-
-  const { data: sessionData, error: sessionError } =
-    await sb.auth.getSession();
-
-  if (sessionError || !sessionData.session) {
-    alert("Please sign in to Me & You first.");
-    return;
-  }
-
-  const { data, error } = await sb.functions.invoke(
-    "guardian-test",
-    {
-      body: {
-        test_text: "Hello, how are you today? I hope you are doing well.",
-        expected_outcome: "NO_CONCERN"
-      }
-    }
-  );
-
-  if (error) {
-    console.error(error);
-    alert("Guardian test failed. Check the browser console.");
-    return;
-  }
-
-  console.log("Guardian test result:", data);
-  alert("Guardian test completed. Result: " + JSON.stringify(data));
-}
-
-const guardianTestButton = document.createElement("button");
-guardianTestButton.textContent = "Test Community Guardian";
-guardianTestButton.style.cssText =
-  "position:fixed;bottom:20px;right:15px;z-index:99999;padding:12px;background:#354B3B;color:white;border:0;border-radius:8px;";
-guardianTestButton.onclick = testGuardianFunction;
-document.body.appendChild(guardianTestButton);
 
  if(!window.supabase||typeof SUPABASE_URL==="undefined"||typeof SUPABASE_KEY==="undefined"||SUPABASE_URL.indexOf("PASTE_")===0||SUPABASE_KEY.indexOf("PASTE_")===0)return;
  try{
