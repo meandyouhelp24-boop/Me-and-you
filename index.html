@@ -3247,7 +3247,45 @@ async function modRefreshCounts(){
   $("mt-reports").textContent="Reports ("+(c.count||0)+")";
  }catch(e){}
 }
- 
+ function guardianReviewPanelHtml(){
+ return `
+ <div class="account-detail-panel">
+  <h2 style="color:var(--forest)">🛡️ Community Guardian Review</h2>
+  <p class="form-note">
+   Review assessments and keep human moderators in control.
+  </p>
+
+  <div class="choice-grid" style="margin:15px 0">
+   <div class="account-detail-panel">
+    <strong>Awaiting review</strong>
+    <h2>—</h2>
+   </div>
+   <div class="account-detail-panel">
+    <strong>Urgent cases</strong>
+    <h2>—</h2>
+   </div>
+   <div class="account-detail-panel">
+    <strong>Under review</strong>
+    <h2>—</h2>
+   </div>
+   <div class="account-detail-panel">
+    <strong>Resolved cases</strong>
+    <h2>—</h2>
+   </div>
+  </div>
+
+  <h3>Assessment categories</h3>
+  <p>🟢 NO_CONCERN</p>
+  <p>🟠 REVIEW</p>
+  <p>🔴 URGENT</p>
+  <p>⚪ NOT_ASSESSED</p>
+
+  <div class="privacy-note">
+   <strong>Review queue not connected yet.</strong>
+   <p>The dashboard layout is ready. Database records will appear after we verify the Guardian table columns and permissions.</p>
+  </div>
+ </div>`;
+ }
 function guardianTestPanelHtml(){
  return `<div class="account-detail-panel">
   <h3 style="color:var(--forest)">Community Guardian · Testing Lab</h3>
@@ -3353,6 +3391,10 @@ async function loadMod(){
   }else if(modTab==="ai"){
    await modRenderAiTab(my);
    return;
+   }else if(modTab==="guardian-review"){
+    st.textContent="Community Guardian review dashboard.";
+    list.innerHTML=guardianReviewPanelHtml();
+    return;
 }else if(modTab==="guardian-test"){
    st.textContent="Testing only. Real community content is not affected.";
    list.innerHTML=guardianTestPanelHtml();
