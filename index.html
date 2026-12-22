@@ -2172,7 +2172,8 @@ guardianTestButton.style.cssText =
   "position:fixed;bottom:20px;right:15px;z-index:99999;padding:12px;background:#354B3B;color:white;border:0;border-radius:8px;display:none;";
 guardianTestButton.onclick = testGuardianFunction;
 document.body.appendChild(guardianTestButton);
- guardianTestButton.style.display = currentUser && isModerator ? "block" : "none";
+ 
+guardianTestButton.style.display = currentUser && isModerator ? "block" : "none";
 const card=$("accountAuthCard");if(!card)return;
  if(!sb){
   card.innerHTML='<div class="account-detail-panel"><h2>Community connection</h2><p>Not connected yet. Your content is saved on this device only.</p></div>';
