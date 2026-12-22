@@ -3247,45 +3247,125 @@ async function modRefreshCounts(){
   $("mt-reports").textContent="Reports ("+(c.count||0)+")";
  }catch(e){}
 }
- function guardianReviewPanelHtml(){
+ 
+function guardianReviewPanelHtml(){
  return `
  <div class="account-detail-panel">
   <h2 style="color:var(--forest)">🛡️ Community Guardian Review</h2>
-  <p class="form-note">
-   Review assessments and keep human moderators in control.
-  </p>
+  <p class="form-note">Review AI assessments and moderator case progress.</p>
 
   <div class="choice-grid" style="margin:15px 0">
    <div class="account-detail-panel">
-    <strong>Awaiting review</strong>
-    <h2>—</h2>
+    <strong>Total assessments</strong>
+    <h2 id="gr-total">—</h2>
    </div>
    <div class="account-detail-panel">
-    <strong>Urgent cases</strong>
-    <h2>—</h2>
+    <strong>Urgent assessments</strong>
+    <h2 id="gr-urgent">—</h2>
    </div>
    <div class="account-detail-panel">
-    <strong>Under review</strong>
-    <h2>—</h2>
+    <strong>Open cases</strong>
+    <h2 id="gr-open">—</h2>
    </div>
    <div class="account-detail-panel">
     <strong>Resolved cases</strong>
-    <h2>—</h2>
+    <h2 id="gr-resolved">—</h2>
    </div>
   </div>
 
-  <h3>Assessment categories</h3>
-  <p>🟢 NO_CONCERN</p>
-  <p>🟠 REVIEW</p>
-  <p>🔴 URGENT</p>
-  <p>⚪ NOT_ASSESSED</p>
-
-  <div class="privacy-note">
-   <strong>Review queue not connected yet.</strong>
-   <p>The dashboard layout is ready. Database records will appear after we verify the Guardian table columns and permissions.</p>
-  </div>
+  <h3>Assessment history</h3>
+  <div id="gr-queue" class="privacy-note">Loading assessments…</div>
  </div>`;
+}
+
+async function loadGuardianReviewData(my){
+ const st=$("modStatus");
+ const list=$("modList");
+
+ list.innerHTML=guardianReviewPanelHtml();
+
+ const [reviewsResult,casesResult]=await Promise.all([
+  sb.from("guardian_reviews")
+   .select("id,content_type,content_id,outcome,category,explanation,confidence,mode,review_status,created_at,reviewed_at,reviewed_by")
+   .order("created_at",{ascending:false})
+   .limit(50),
+
+  sb.from("guardian_cases")
+   .select("id,review_id,priority,status,final_action,moderator_reason,assigned_to,created_at,resolved_at")
+   .order("created_at",{ascending:false})
+   .limit(100)
+ ]);
+
+ if(my!==modToken)return;
+
+ if(reviewsResult.error){
+  st.textContent="Could not load Guardian assessments: "+reviewsResult.error.message;
+  return;
  }
+
+ if(casesResult.error){
+  st.textContent="Could not load Guardian cases: "+casesResult.error.message;
+  return;
+ }
+
+ const reviews=reviewsResult.data||[];
+ const cases=casesResult.data||[];
+
+ $("gr-total").textContent=reviews.length;
+ $("gr-urgent").textContent=reviews.filter(r=>r.outcome==="URGENT").length;
+ $("gr-open").textContent=cases.filter(c=>!c.resolved_at).length;
+ $("gr-resolved").textContent=cases.filter(c=>!!c.resolved_at).length;
+
+ const casesByReview={};
+ cases.forEach(c=>{
+  if(!casesByReview[c.review_id])casesByReview[c.review_id]=[];
+  casesByReview[c.review_id].push(c);
+ });
+
+ const queue=$("gr-queue");
+
+ if(!reviews.length){
+  queue.textContent="No Guardian assessments have been recorded yet.";
+  st.textContent="Guardian Review dashboard loaded.";
+  return;
+ }
+
+ queue.innerHTML=reviews.map(r=>{
+  const related=casesByReview[r.id]||[];
+
+  const caseHtml=related.map(c=>`
+   <div style="margin-top:10px;padding:10px;border:1px solid #D9B6A0;border-radius:10px">
+    <strong>Moderator case</strong>
+    <p>Priority: ${escapeHTML(c.priority)}</p>
+    <p>Status: ${escapeHTML(c.status)}</p>
+    <p>Final action: ${escapeHTML(c.final_action)}</p>
+    <p>Moderator reason: ${escapeHTML(c.moderator_reason)}</p>
+    <p>Assigned to: ${escapeHTML(c.assigned_to)}</p>
+    <p>${c.resolved_at?"Resolved":"Not yet resolved"}</p>
+   </div>
+  `).join("");
+
+  return `
+   <div style="padding:12px;margin-bottom:12px;border:1px solid #D9B6A0;border-radius:12px">
+    <strong>${escapeHTML(r.outcome)}</strong>
+    <p>Category: ${escapeHTML(r.category)}</p>
+    <p>Content type: ${escapeHTML(r.content_type)}</p>
+    <p>Content ID: ${escapeHTML(r.content_id)}</p>
+    <p>Explanation: ${escapeHTML(r.explanation)}</p>
+    <p>Confidence: ${escapeHTML(r.confidence)}</p>
+    <p>Mode: ${escapeHTML(r.mode)}</p>
+    <p>Review status: ${escapeHTML(r.review_status)}</p>
+    <p>Created: ${escapeHTML(r.created_at)}</p>
+    <p>Reviewed at: ${escapeHTML(r.reviewed_at)}</p>
+    <p>Reviewed by: ${escapeHTML(r.reviewed_by)}</p>
+    ${caseHtml||"<p>No moderator case linked.</p>"}
+   </div>
+  `;
+ }).join("");
+
+ st.textContent="Guardian Review loaded. Showing "+reviews.length+" assessments.";
+}
+
 function guardianTestPanelHtml(){
  return `<div class="account-detail-panel">
   <h3 style="color:var(--forest)">Community Guardian · Testing Lab</h3>
@@ -3395,10 +3475,9 @@ async function loadMod(){
     st.textContent="Community Guardian review dashboard.";
     list.innerHTML=guardianReviewPanelHtml();
     return;
-}else if(modTab==="guardian-test"){
-   st.textContent="Testing only. Real community content is not affected.";
-   list.innerHTML=guardianTestPanelHtml();
-   return;
+}else if(modTab==="guardian-review"){
+    await loadGuardianReviewData(my);
+    return;
 }else{
    const {data,error}=await sb.from("reports").select("id,target_type,target_id,reason,created_at").eq("status","open").order("created_at",{ascending:true}).limit(30);
    if(my!==modToken)return;
