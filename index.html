@@ -743,7 +743,8 @@ nav button.create-button span{background:#52664C;color:#F8F5ED;width:42px;height
   <button class="choice-button" id="mt-reports" onclick="showMod('reports')">Reports</button>
   <button class="choice-button" id="mt-paused" onclick="showMod('paused')">Paused members</button>
   <button class="choice-button" id="mt-ai" onclick="showMod('ai')">AI flags</button>
-  <button class="choice-button" id="mt-guardian-test" onclick="showMod('guardian-test')">Guardian Testing</button>
+<button class="choice-button" id="mt-guardian-review" onclick="showMod('guardian-review')">Guardian Review</button>
+<button class="choice-button" id="mt-guardian-test" onclick="showMod('guardian-test')">Guardian Testing</button>
  </div>
  <div id="modAiNotice" class="privacy-note" style="margin:0 0 12px"></div>
  <div id="modStatus" class="storage-status">Loading…</div>
@@ -3011,7 +3012,7 @@ function showMod(tab){
  modPaintAiNotice();
  if(!isModerator){showMessage("Moderator tools are only for approved moderators.");return}showPage("modPage");
  modTab=tab||"posts";
- ["posts","comments","reports","paused","ai","guardian-test"].forEach(k=>$("mt-"+k).classList.toggle("selected",k===modTab));
+ ["posts","comments","reports","paused","ai","guardian-review","guardian-test"].forEach(k=>$("mt-"+k).classList.toggle("selected",k===modTab));
  loadMod();
 }
 function modButtons(table,id){
