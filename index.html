@@ -3474,6 +3474,10 @@ async function loadMod(){
 }else if(modTab==="guardian-review"){
     await loadGuardianReviewData(my);
     return;
+   }else if(modTab==="guardian-test"){
+    list.innerHTML=guardianTestPanelHtml();
+    st.textContent="Guardian Testing ready. Use fictional sample text only.";
+    return;
 }else{
    const {data,error}=await sb.from("reports").select("id,target_type,target_id,reason,created_at").eq("status","open").order("created_at",{ascending:true}).limit(30);
    if(my!==modToken)return;
